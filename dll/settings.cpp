@@ -6,6 +6,8 @@
 #include <toml.hpp>
 
 static std::map<std::string, Setting> default_options {
+    {"cheat_top", {false, "Stopped top while holding down", "If you throw the top while holding down (rebindable), then the top will have 0 X speed. It's possible to achieve 0 X speed without cheats, but is quite difficult to execute."}},
+    
     {"cheat_active", {true, "Enable cheats", "Master switch to disable all cheats,\nignoring their current state."}},
     {"cheat_damage", {false, "No damage", "Disables taking any damage, but\nkeeps knockback, drowning etc.", "toggle_damage"}},
     {"cheat_godmode", {false, "God mode", "Disables taking any damage or knockback,\nsimply walk through most threats.", "toggle_godmode"}},

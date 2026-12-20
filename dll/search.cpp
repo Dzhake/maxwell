@@ -789,6 +789,14 @@ static std::unordered_map<std::string_view, AddressRule> g_address_rules{
             .function_start(),
     },
     {
+        "use_top"sv,
+        PatternCommandBuffer{}
+            .set_optional(true)
+            .find_inst("66 83 ba ea 01 00 00 04"_gh)
+            .at_exe()
+            .function_start(),
+    },
+    {
         "draw_button"sv,
         PatternCommandBuffer{} //.from_exe_base(0x6e950),
             .set_optional(true)

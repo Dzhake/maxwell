@@ -234,11 +234,27 @@ KeyDown *g_key_down_trampoline{nullptr};
 uint8_t HookKeyDown(uint8_t vk) {
   if (!settings.options["input_custom"].value || vk == VK_LBUTTON ||
       (vk & VK_NUMPAD0) == VK_NUMPAD0)
-    return g_key_down_trampoline(vk);
+      return g_key_down_trampoline(vk);
   auto mk = GetMappedKey(vk);
   if (mk)
-    return g_key_down_trampoline(mk);
+  return g_key_down_trampoline(mk);
   return 0;
+}
+
+using UseTop = void(void *player_data, void *save_data);
+UseTop *g_use_top_trampoline{nullptr};
+void HookUseTop(void *player_data, void *save_data)
+{
+  //i'm not sure variables are named correctly, but anyway the condition is what vanilla checks.
+  auto top_was_used = (int*)(size_t(player_data)  + 0x8368);
+  auto time_since_top_used = (int*)(size_t(player_data) + 0x8360);
+  //used to prevent the top from stopping midair
+  auto top_was_actually_spawned = (*top_was_used != 1 || *time_since_top_used > 0x3b);
+  g_use_top_trampoline(player_data, save_data);
+  if (settings.options["cheat_top"].value && HookKeyDown(VK_DOWN) != 0 && top_was_actually_spawned) {
+    auto topVelX = (float *)(size_t(player_data) + 0x8358);
+    *topVelX = 0;
+  }
 }
 
 using DrawButton = void(int x, int y, BUTTON_ICON c);
@@ -386,6 +402,7 @@ Max &Max::get() {
     }
 
     if (g_key_pressed_trampoline = (KeyPressed *)get_address("key_pressed")) {
+      printf("hooked key_pressed!");
       DetourTransactionBegin();
       DetourUpdateThread(GetCurrentThread());
       DetourAttach((void **)&g_key_pressed_trampoline, HookKeyPressed);
@@ -394,6 +411,19 @@ Max &Max::get() {
         DEBUG("Failed hooking KeyPressed: {}\n", error);
       }
     }
+
+    if (g_use_top_trampoline = (UseTop *)get_address("use_top"))
+    {
+      DetourTransactionBegin();
+      DetourUpdateThread(GetCurrentThread());
+      DetourAttach((void **)&g_use_top_trampoline, HookUseTop);
+      const LONG error = DetourTransactionCommit();
+      if (error != NO_ERROR)
+      {
+        DEBUG("Failed hooking UseTop: {}\n", error);
+      }
+    }
+
 
     if (g_key_down_trampoline = (KeyDown *)get_address("key_down")) {
       DetourTransactionBegin();
